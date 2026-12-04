@@ -70,12 +70,19 @@ export default function Insights() {
         <p className="brief">{ai.brief}</p>
         {!!ai.actions?.length && (
           <ul className="ai-actions">
-            {ai.actions.map((action) => (
-              <li key={action}>
-                <Icon name="check" size={13} />
-                <span>{action}</span>
-              </li>
-            ))}
+            {ai.actions.map((action, index) => {
+              const title = typeof action === "string" ? action : action.title;
+              const detail = typeof action === "string" ? "" : action.detail ?? "";
+              return (
+                <li key={`${title}-${index}`}>
+                  <Icon name="check" size={13} />
+                  <span>
+                    <strong style={{ color: "var(--text)", fontWeight: 600 }}>{title}</strong>
+                    {detail ? ` — ${detail}` : ""}
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         )}
         {ai.error && (

@@ -172,7 +172,8 @@ export interface Spending {
 export interface AiBrief {
   headline: string;
   brief: string;
-  actions?: string[];
+  /** The orchestrator returns rich actions; older payloads may still send plain strings. */
+  actions?: Array<string | { title: string; detail?: string }>;
   engine: string;
   model?: string | null;
   error?: string | null;
