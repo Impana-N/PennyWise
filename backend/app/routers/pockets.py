@@ -112,6 +112,6 @@ def ledger(
     items = [savings_payload(r) for r in rows]
     return {
         "items": items,
-        "credited_cents": sum(r.amount_cents for r in items if r.amount_cents > 0),
-        "debited_cents": sum(-r.amount_cents for r in items if r.amount_cents < 0),
+        "credited_cents": sum(i["amount_cents"] for i in items if i["amount_cents"] > 0),
+        "debited_cents": sum(-i["amount_cents"] for i in items if i["amount_cents"] < 0),
     }

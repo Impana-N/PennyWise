@@ -10,6 +10,7 @@ from __future__ import annotations
 import calendar
 import datetime as dt
 import math
+import re
 from collections import defaultdict
 from typing import Iterable, Mapping, Sequence
 
@@ -101,12 +102,23 @@ def total_round_up(amounts: Iterable[int], nearest: int = 100) -> int:
     return sum(round_up(a, nearest) for a in amounts)
 
 
+def _keyword_hit(keyword: str, haystack: str) -> bool:
+    """Whole-token keyword match.
+
+    Plain substring matching mislabels merchants (``tfl`` is a Transport
+    keyword but also sits inside ``netflix``). Lookarounds keep short keywords
+    honest while still matching multi-word phrases such as ``uber eats``.
+    """
+    pattern = r"(?<![a-z0-9])" + re.escape(keyword.strip()) + r"(?![a-z0-9])"
+    return re.search(pattern, haystack) is not None
+
+
 def categorize(merchant: str, description: str = "") -> str:
     """Keyword based categorisation used by the Transaction Agent."""
     haystack = f"{merchant} {description}".lower()
     for category, keywords in CATEGORY_KEYWORDS.items():
         for keyword in keywords:
-            if keyword in haystack:
+            if _keyword_hit(keyword, haystack):
                 return category
     return "Other"
 

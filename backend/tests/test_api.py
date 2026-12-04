@@ -84,7 +84,8 @@ def test_round_ups_can_be_switched_off(client):
 
 def test_invalid_transactions_are_rejected(client):
     assert client.post("/api/transactions", json={"merchant": "X", "amount": 0}).status_code == 422
-    assert client.post("/api/transactions", json={"merchant": "   ", "amount": 5}).status_code == 422
+    # A blank merchant fails server-side validation with a clear 400.
+    assert client.post("/api/transactions", json={"merchant": "   ", "amount": 5}).status_code == 400
 
 
 def test_goal_contribution_updates_goal_and_pocket(client):

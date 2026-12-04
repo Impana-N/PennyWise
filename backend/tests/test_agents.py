@@ -29,7 +29,7 @@ def test_orchestrator_runs_every_agent_in_one_snapshot(client):
     assert [agent["key"] for agent in snapshot["agents"]] == AGENT_KEYS
     assert all(agent["status"] == "ok" for agent in snapshot["agents"])
     # Each agent contributes a distinct section of the snapshot.
-    assert snapshot["transaction_agent"]["transactions_count"] >= 1
+    assert snapshot["transaction_agent"]["totals"]["count"] >= 1
     assert snapshot["spending"]["insights"]
     assert snapshot["savings_goal"]["goals"]
     assert 0 <= snapshot["behaviour"]["score"] <= 100

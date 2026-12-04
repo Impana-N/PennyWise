@@ -129,7 +129,7 @@ def test_month_helpers_and_analytics():
     assert sum(item["total_cents"] for item in breakdown) == 3000
 
     forecast = finance.forecast_month_end(100_000, today=dt.date(2025, 1, 10))
-    assert forecast["projected_cents"] >= 100_000
+    assert forecast["projected_spend_cents"] >= 100_000
 
     assert finance.required_monthly_contribution(
         120_000, dt.date.today() + dt.timedelta(days=60)
