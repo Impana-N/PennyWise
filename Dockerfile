@@ -8,7 +8,9 @@ COPY frontend/ ./
 RUN npm run build
 
 # ---- Stage 2: FastAPI serves the API and the compiled dashboard -----------
-FROM python:3-alpine
+# Pin the minor version: pydantic-core ships musllinux wheels for 3.13, while a
+# floating 3-alpine tag can resolve to a newer Python with no wheel and no linker.
+FROM python:3.13-alpine
 # The date keys the build cache so this layer installs today's OS fixes; AppJet keeps it current on deploy.
 RUN echo "os-refresh 2026-12-04" && apk upgrade --no-cache
 
