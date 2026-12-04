@@ -21,6 +21,8 @@ It is a working full-stack product — not a prototype shell. Every number on th
 - SQLite
 - AI multi-agent architecture
 
+Currently under development.
+
 ---
 
 ## Architecture
