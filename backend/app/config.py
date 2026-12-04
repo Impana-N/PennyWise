@@ -11,6 +11,8 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parents[2]
 DATA_DIR = Path(os.getenv("PENNYWISE_DATA_DIR", BASE_DIR / "data"))
+# The compiled React dashboard served by FastAPI in production.
+FRONTEND_DIST = Path(os.getenv("PENNYWISE_FRONTEND_DIST", BASE_DIR / "frontend" / "dist"))
 
 
 class Settings:
@@ -36,6 +38,16 @@ class Settings:
     max_round_up_cents: int = int(os.getenv("PENNYWISE_MAX_ROUND_UP_CENTS", "99"))
 
     demo_user_email: str = os.getenv("PENNYWISE_DEMO_EMAIL", "ava@pennywise.app")
+
+    # CORS: the dev server runs on a different origin; production is same-origin.
+    cors_origins: list[str] = [
+        origin.strip()
+        for origin in os.getenv(
+            "PENNYWISE_CORS_ORIGINS",
+            "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000",
+        ).split(",")
+        if origin.strip()
+    ]
 
     @property
     def ai_enabled(self) -> bool:
