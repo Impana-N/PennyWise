@@ -180,6 +180,7 @@ export function Icon({
 /* ------------------------------------------------------------------ cards */
 
 export function Card({
+  id,
   title,
   subtitle,
   action,
@@ -187,6 +188,7 @@ export function Card({
   className = "",
   bodyClass = "",
 }: {
+  id?: string;
   title?: ReactNode;
   subtitle?: ReactNode;
   action?: ReactNode;
@@ -195,7 +197,7 @@ export function Card({
   bodyClass?: string;
 }) {
   return (
-    <section className={`card ${className}`.trim()}>
+    <section id={id} className={`card ${className}`.trim()}>
       {(title || action) && (
         <header className="card-head">
           <div>

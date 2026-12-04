@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { api } from "../api";
 import {
-  Bars,
   Card,
   Chip,
   EmptyState,
@@ -389,7 +388,7 @@ export default function Dashboard({ goTo }: { goTo: (view: ViewKey) => void }) {
       </section>
 
       <Card id="quick-add" title="Log a spend" subtitle="Cash, card, whatever — Pennywise rounds the difference into savings.">
-        <form className="inline-form" onSubmit={logSpend} id="quick-add">
+        <form className="inline-form" onSubmit={logSpend} id="quick-add-form">
           <label className="field">
             <span className="field-label">Merchant</span>
             <input
