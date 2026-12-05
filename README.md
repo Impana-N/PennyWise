@@ -453,8 +453,6 @@ PennyWise/
 │
 ├── backend/
 │   ├── requirements.txt           # Fully pinned runtime + test dependencies
-│   ├── api/
-│   │   └── index.py               # Optional serverless adapter (not used by AppJet hosting)
 │   ├── app/
 │   │   ├── main.py                # FastAPI app, CORS, router mounting, SPA fallback
 │   │   ├── config.py              # Environment-driven settings, defensive parsing
@@ -608,7 +606,7 @@ tokens or secrets are stored in this repository.**
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `DATABASE_URL` | `sqlite:///<data_dir>/pennywise.db` | SQLAlchemy connection string |
-| `PENNYWISE_DATA_DIR` | `<repo>/data` (or `/tmp/pennywise` on Vercel) | Directory holding the SQLite file |
+| `PENNYWISE_DATA_DIR` | `<repo>/data` | Directory holding the SQLite file |
 | `PENNYWISE_FRONTEND_DIST` | `<repo>/frontend/dist` | Where FastAPI finds the compiled dashboard |
 | `OPENAI_API_KEY` | unset | Enables the optional LLM brief. **Never commit a value.** |
 | `AI_API_KEY` | unset | Alternative name for the same key |
@@ -619,8 +617,7 @@ tokens or secrets are stored in this repository.**
 | `PENNYWISE_ROUND_UPS` | `true` | Global default for round-ups |
 | `PENNYWISE_MAX_ROUND_UP_CENTS` | `99` | Maximum round-up per transaction |
 | `PENNYWISE_DEMO_EMAIL` | `ava@pennywise.app` | Email of the seeded demo profile |
-| `PENNYWISE_CORS_ORIGINS` | `localhost:5173, 127.0.0.1:5173, localhost:3000` | Allowed origins for a separate frontend |
-| `PENNYWISE_CORS_ORIGIN_REGEX` | `https://*.vercel.app` | Regex for preview origins (only needed for split hosting) |
+| `PENNYWISE_CORS_ORIGINS` | `localhost:5173, 127.0.0.1:5173, localhost:3000` | Allowed origins for a separately hosted frontend |
 | `VITE_API_BASE` | empty (relative `/api`) | Frontend API base. **Leave unset for the single-origin deployment.** |
 
 Configuration is parsed defensively: an unset, blank or malformed value falls back to its default
@@ -630,7 +627,7 @@ instead of raising at import time.
 
 ## 12. API Reference
 
-The live schema exposes **23 paths**, browsable at
+The schema exposes **23 paths**, browsable at
 [`/docs`](https://jwno5r738c.dev.onappjet.com/docs).
 
 | Method | Path | Purpose |
@@ -709,7 +706,6 @@ The application is deployed on **AppJet** as a single containerised service.
 | --- | --- |
 | **Hosting** | AppJet |
 | **Public URL** | **https://jwno5r738c.dev.onappjet.com** |
-| **Branch** | `appjet` |
 | **Runtime** | Python 3.13 Alpine, non-root user, Uvicorn on the platform-provided port |
 | **Topology** | One origin serving both the React build and the FastAPI backend |
 
@@ -724,8 +720,8 @@ The application is deployed on **AppJet** as a single containerised service.
 Consequences worth stating explicitly:
 
 - **No `VITE_API_BASE` is set** in production — a relative base is what makes the single origin work.
-- **No separate Vercel deployment is required.** The `backend/api/index.py` file is an optional
-  serverless adapter kept for split-hosting scenarios; it is not part of the AppJet deployment path.
+- **No separate Vercel deployment is required.** Frontend and backend are built into one image and
+  served from one application origin, so there is no split-host configuration to maintain.
 - Because frontend and backend share an origin, no CORS configuration is needed in production.
 
 ### Updating the deployment
@@ -767,7 +763,7 @@ arithmetic.
 - **Honest virtual ledger.** The product never implies a bank connection or a real transfer; the UI
   says so in the sidebar.
 - **Defensive configuration.** Unset or malformed environment values fall back rather than crashing,
-  which is what keeps `/api/health` answering on serverless platforms.
+  which is what keeps `/api/health` answering.
 - **Isolated test database.** Tests never touch the development database.
 
 ---
