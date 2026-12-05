@@ -6,6 +6,7 @@ default) so records survive restarts and redeploys that keep the workspace.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -15,13 +16,26 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from .config import settings
 
+logger = logging.getLogger("pennywise.db")
+
 _connect_args: dict[str, object] = {}
 if settings.database_url.startswith("sqlite"):
     _connect_args["check_same_thread"] = False
-    # Resolve the sqlite file path and make sure its directory exists.
+    # Resolve the sqlite file path and make sure its directory exists. This runs
+    # at import time, so a read-only filesystem (Vercel's bundle) must not raise
+    # here: a warning keeps the app importable and the real error surfaces on the
+    # first connection instead of turning every route into a 500.
     raw_path = settings.database_url.split("sqlite:///")[-1]
     if raw_path and raw_path != ":memory:":
-        Path(raw_path).parent.mkdir(parents=True, exist_ok=True)
+        try:
+            Path(raw_path).parent.mkdir(parents=True, exist_ok=True)
+        except OSError as exc:  # pragma: no cover - depends on the host filesystem
+            logger.warning(
+                "Cannot create the SQLite directory %s (%s); set "
+                "PENNYWISE_DATA_DIR to a writable path such as /tmp/pennywise.",
+                Path(raw_path).parent,
+                exc,
+            )
 
 engine: Engine = create_engine(
     settings.database_url,
