@@ -1,0 +1,6 @@
+# Keep local artefacts and test code out of the serverless bundle.
+__pycache__/
+*.py[cod]
+.pytest_cache/
+tests/
+data/
