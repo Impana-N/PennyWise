@@ -1,612 +1,851 @@
+https://jwno5r738c.dev.onappjet.com
+
 # Pennywise 💛
+
 ### Small spends. Smarter savings.
 
-**An AI-powered micro-savings and personal finance intelligence application.**
+**An AI-powered micro-savings and personal financial intelligence application.**
+
 Pennywise turns everyday spending into automatic savings through round-ups, explains where the money
 actually goes, and helps users fund real goals — all driven by a multi-agent Python backend.
 
-[![Live Demo](https://img.shields.io/badge/live%20demo-online-22c55e?style=for-the-badge)](https://jwno5r738c.dev.onappjet.com)
 [![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)](#technology-stack)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.165-009688?logo=fastapi&logoColor=white)](#technology-stack)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](#technology-stack)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)](#technology-stack)
-[![SQLite](https://img.shields.io/badge/SQLite-persistent-003B57?logo=sqlite&logoColor=white)](#data-model--persistence)
+[![SQLite](https://img.shields.io/badge/SQLite-persistent-003B57?logo=sqlite&logoColor=white)](#data-model)
+[![Tests](https://img.shields.io/badge/tests-36%20passed-22c55e)](#testing-and-verification)
+
+> **Project status:** implemented, tested and deployed. The live application is running at
+> **https://jwno5r738c.dev.onappjet.com** with a populated demo profile. All five agents, the
+> orchestrator, the savings ledger and every dashboard view are functional. This README documents
+> only behaviour that exists in the repository.
 
 ---
 
-## 🚀 Live Demo
-
-**▶️ [https://jwno5r738c.dev.onappjet.com](https://jwno5r738c.dev.onappjet.com)**
-
-The application is deployed as a single service: FastAPI serves both the `/api` endpoints and the
-compiled React dashboard. It opens on a pre-seeded demo profile (Ava Bennett) with two months of
-realistic transactions, four savings pockets and three active goals, so every screen is populated
-on first load. Interactive API documentation is available at
-[`/docs`](https://jwno5r738c.dev.onappjet.com/docs).
-
-> **Note:** Pennywise is a working product, not a mock-up. Every figure on the dashboard is computed
-> by the FastAPI backend from rows persisted in SQLite, and every action (recording a spend, funding a
-> goal, moving money between pockets) is written to the database before the UI updates.
-
----
-
-## 📚 Table of Contents
+## Table of Contents
 
 1. [Introduction](#1-introduction)
-2. [Key Features](#2-key-features)
-3. [Multi-Agent AI Architecture](#3-multi-agent-ai-architecture)
-4. [Technology Stack](#4-technology-stack)
-5. [Architecture](#5-architecture)
-6. [Application Workflow](#6-application-workflow)
-7. [Project Structure](#7-project-structure)
-8. [API Reference](#8-api-reference)
-9. [Getting Started](#9-getting-started)
-10. [Configuration](#10-configuration)
-11. [Testing](#11-testing)
-12. [Data Model & Persistence](#12-data-model--persistence)
-13. [Design Decisions](#13-design-decisions)
-14. [Limitations & Scope](#14-limitations--scope)
-15. [Roadmap](#15-roadmap)
-16. [License](#16-license)
+2. [Major Features](#2-major-features)
+3. [The Five Specialised Agents](#3-the-five-specialised-agents)
+4. [The Orchestrator](#4-the-orchestrator)
+5. [AI Functionality, Honestly Described](#5-ai-functionality-honestly-described)
+6. [Technology Stack](#6-technology-stack)
+7. [System Architecture](#7-system-architecture)
+8. [Application Workflow](#8-application-workflow)
+9. [Project Structure](#9-project-structure)
+10. [Local Installation and Execution](#10-local-installation-and-execution)
+11. [Environment Variables](#11-environment-variables)
+12. [API Reference](#12-api-reference)
+13. [Testing and Verification](#13-testing-and-verification)
+14. [Deployment](#14-deployment)
+15. [Data Model](#15-data-model)
+16. [Design Decisions](#16-design-decisions)
+17. [Limitations](#17-limitations)
+18. [Future Enhancements](#18-future-enhancements)
+19. [Conclusion](#19-conclusion)
+20. [License](#20-license)
 
 ---
 
 ## 1. Introduction
 
-### The problem
+**Pennywise** is an AI-powered micro-savings and personal financial intelligence application. It
+helps people save money in amounts small enough to be invisible — the spare change left over when a
+purchase is rounded up to the next whole currency unit — and then explains, in plain language, where
+their money is actually going.
 
-Most people do not fail at saving because they lack discipline — they fail because saving requires a
-decision. Rounding up a $4.30 coffee to $5.00 is trivially easy in principle, yet nobody wants to make
-that decision forty times a month. Meanwhile the information people need to change their habits
-("dining out is 31% of your spend and rising") is buried in a statement nobody reads.
+### The real-world problem
 
-### The solution
+Most savings advice assumes two things that ordinary people do not have: a meaningful surplus at the
+end of the month, and the discipline to move it somewhere before it is spent. The result is a
+familiar loop:
 
-Pennywise closes that gap with three ideas working together:
+- **Saving feels like a big decision.** People wait for "enough" money to start, so they never start.
+- **Small spending is invisible.** A £3.40 coffee and a £12.90 takeaway do not feel like decisions,
+  but repeated daily they dominate the budget.
+- **Budgets are retrospective.** By the time a monthly statement arrives, the overspending has
+  already happened.
+- **Financial insight is generic.** Apps report totals; they rarely explain the behaviour behind them.
 
-| Idea | How Pennywise implements it |
+### The Pennywise solution
+
+| Pillar | What Pennywise does |
 | --- | --- |
-| **Save without deciding** | Every recorded spend is rounded up to the next whole currency unit. The spare change is allocated to savings goals by priority, and the remainder lands in a primary *Round-Up Vault*. |
-| **Understand without effort** | Five specialist agents read the same financial snapshot and produce category breakdowns, forecasts, habit scores, budget pace and affordability verdicts in plain language. |
-| **Act with confidence** | A central orchestrator merges those findings into one dashboard snapshot plus a coaching brief, and an affordability check prevents goals from being funded with money that is already committed. |
+| **Save without deciding** | Every recorded spend is rounded up, and the difference is credited to a virtual savings pocket automatically. |
+| **Understand the pattern** | Spending is grouped by category, compared with adaptive budgets, and turned into written insights about habits, not just totals. |
+| **Protect the user** | Before money is committed to a goal, an affordability check compares it with the projected month-end position and can block it. |
+| **Explain itself** | Five specialised Python agents each analyse one dimension of the user's finances and report back through a single orchestrator. |
 
-The result is a fintech-style dashboard that is genuinely useful: spending is tracked, savings grow
-automatically, and recommendations are grounded in the user's own numbers.
+The purpose of the project is to demonstrate that a genuinely useful personal-finance assistant can
+be built from deterministic financial logic, a clear multi-agent decomposition, and an optional
+language model that writes the narrative — rather than from a black box that invents numbers.
 
-### What this project demonstrates
-
-- A **full-stack application** (FastAPI + React/TypeScript) with a real database, not a static prototype.
-- A **multi-agent system** where five specialised Python agents are coordinated by an orchestrator and
-  every run is persisted as an audit trail.
-- **Financial correctness** — all money is stored as integer cents, and every calculation lives in pure,
-  unit-tested Python functions rather than in UI code.
-- **Honest AI engineering** — deterministic rules always work; an LLM is an optional narrative layer on
-  top, never a requirement for the product to function.
+> **What this project is not:** Pennywise does not connect to a bank, does not hold a payment
+> licence, and never moves real money. Every balance is a record in a virtual savings ledger, which
+> is the honest scope for an academic prototype.
 
 ---
 
-## 2. Key Features
+## 2. Major Features
 
-### 📊 Financial dashboard & spending overview
-A single overview of the user's financial position: account balance, monthly income, total saved,
-this month's spending, the savings rate, and the running round-up total. A daily spending chart,
-category mix, goal progress cards and the latest coaching brief all come from one consistent
-`/api/dashboard` snapshot, so numbers never disagree with each other.
+All eight features below are implemented in the repository and reachable from the deployed
+application.
 
-### 💳 Transaction management
-- Add a spend with merchant, amount, category and date; Pennywise categorises it automatically from the
-  merchant name using a keyword-driven classifier.
-- Browse the full history with search and filters, and see the round-up each transaction produced.
-- Simulate a batch of realistic demo transactions to watch round-ups, goals and insights react.
-- Invalid input (negative or zero amounts, malformed payloads) is rejected with a 422/400 rather than
-  silently corrupting balances.
+### 2.1 Smart transaction tracking
 
-### 🪙 Automatic round-up savings
-- Each spend is rounded up to the next whole unit (e.g. $4.30 → $0.70 saved), with a configurable
-  increment and a cap on any single round-up.
-- Round-ups are **allocated across active goals** by priority and deadline weight; anything left over
-  goes to the primary pocket.
-- Round-ups can be switched off per profile — the toggle is persisted and respected by the ledger.
-- Every movement is written to an immutable `SavingsRecord`, so pocket balances and goal totals always
-  reconcile.
+Spending is recorded with a merchant, an amount in integer cents, an optional description and a
+category. The backend categorises each transaction, calculates its round-up, flags anomalies against
+the user's normal behaviour and writes it to SQLite before the dashboard responds.
 
-### 🎯 Savings goals & contributions
-- Create goals with a target, deadline and priority, optionally attached to a savings pocket.
-- Track progress percentage, required monthly pace and on-track/at-risk status.
-- Contribute manually (subject to an affordability check) or let round-ups fund the goal automatically.
-- Edit, complete or delete goals; completed goals stop receiving allocations.
+- Manual entry, or one-click simulation of realistic demo spending.
+- Category filter and free-text search over merchant and description.
+- Ten categories across needs, wants and income groups.
+- Validation at the API boundary: a blank merchant, a negative amount or an unknown category is
+  rejected with `422`, not silently stored.
 
-### 🏦 Savings pockets & ledger
-- Multiple named pockets (e.g. *Round-Up Vault*, *Safety Net*, *Japan Trip*) act as the virtual savings
-  containers that goals draw from.
-- Deposit into and withdraw from pockets; withdrawals are negative ledger entries so the balance history
-  is complete and auditable.
-- A ledger view lists every round-up, manual top-up, contribution and withdrawal with timestamps.
+### 2.2 Automatic round-up savings
 
-### 🔍 Spending insights & behavioural analysis
-- Category breakdown, top merchants, weekly/daily trends and a month-end spending forecast.
-- Anomaly and subscription detection: recurring charges are identified from merchant repetition.
-- A composite **financial behaviour score** (0–100) with a label, a saving streak in weeks, and
-  habit-level observations derived from the user's actual transaction history.
+Each spend is rounded up to the next whole currency unit (configurable), and the difference is
+credited to the savings ledger as a `SavingsRecord`. A £4.30 coffee produces a £0.70 round-up.
 
-### 🧮 Smart budget & affordability recommendations
-- Envelope-style budgets derived from income and historical category spend.
-- Budget **pace** reporting ("ahead of plan", "on plan", "over") with per-category alerts.
-- Affordability checks that compare a proposed contribution against disposable income minus a safety
-  buffer, so the app can refuse an oversized contribution with a clear reason.
+- The nearest unit, the maximum round-up and the on/off switch are all environment-configurable.
+- Round-ups can be switched off from the UI; new transactions then produce no savings record.
+- Every round-up is a persisted ledger row, so the saved total is always reconstructible from data
+  rather than held in memory.
 
-### 🤖 AI agent activity & orchestration history
-- Inspect the five agents, their responsibilities and their latest headline output.
-- Trigger any single agent on demand, or refresh the full orchestrated snapshot.
-- Browse the persisted run history: every orchestrator pass and individual agent run is stored with its
-  engine (`llm` or `rules`), headline and full JSON payload.
+### 2.3 Savings goals and pockets
 
-### 📈 Monthly reports
-- Month picker with every month that has transactions.
-- Totals (spent, saved, round-ups, withdrawals, net), comparison against the previous month,
-  category breakdown, top merchants and a daily series for the selected period.
-- The month's budget, behaviour score, spending insights and AI brief in one document-style report.
+Two complementary containers for saved money:
 
-### 🎛️ Profile & demo controls
-- View and update the demo profile (name, monthly income, round-up toggle).
-- Reset the demo dataset back to a clean seeded state at any time.
+- **Goals** — a named target with an optional deadline and priority, a progress percentage and a
+  projected completion date. Goals can be created, edited, contributed to, planned and deleted.
+- **Pockets** — the actual virtual accounts that hold money (for example "Rainy day", "Japan trip").
+  Money can be deposited into or withdrawn from a pocket, and creating a goal can create its
+  dedicated pocket automatically.
+
+Every deposit and withdrawal is written to the ledger, so pocket balances and the ledger always
+agree.
+
+### 2.4 Spending insights and analytics
+
+The Insights view is generated from the user's own data, not hard-coded:
+
+- Category breakdown with month-on-month deltas.
+- Top merchants and the share of total spend they represent.
+- Daily spending series for trend reading.
+- Month-end projection based on the current run rate.
+- A behavioural summary that names patterns (for example a weekend-heavy spending profile).
+
+### 2.5 Affordability checks
+
+Before a goal contribution is committed, the affordability check compares the requested amount with
+the user's remaining monthly income after committed spending and existing savings. The response
+returns a verdict, a reason and a safe alternative amount.
+
+An oversized contribution is rejected unless the caller explicitly forces it, so the UI can present
+the warning and let the user decide rather than silently failing or silently overspending.
+
+### 2.6 Smart budgeting
+
+Budgets are derived from the user's income and their own spending history, split across needs, wants
+and savings, then broken down per category. Each category carries a budget, an amount spent, a
+remaining balance and a pace status:
+
+- `on_track` — spending is inside the expected pace for the point in the month.
+- `watch` — spending is running ahead of the expected pace.
+- `over` — the category budget is already exhausted.
+
+Budgets adapt to behaviour rather than being a fixed table, so the feature stays useful after the
+demo data is replaced.
+
+### 2.7 Financial behaviour analysis
+
+A dedicated agent reads the whole ledger to describe *how* the user behaves rather than *what* they
+spent: saving consistency, round-up conversion, category concentration, weekend versus weekday
+patterns, and the discipline of keeping money in goals instead of withdrawing it. The output is a
+headline plus structured signals that the Insights view renders.
+
+### 2.8 Multi-agent AI assistance
+
+Five specialised agents and one orchestrator (detailed in sections 3 and 4). The Agents screen lets
+you run any individual agent, see its structured output, and browse the persisted history of every
+run — which agent ran, when, what it concluded and which engine produced it.
 
 ---
 
-## 3. Multi-Agent AI Architecture
+## 3. The Five Specialised Agents
 
-Pennywise implements five specialised agents plus one orchestrator. Each agent is a small, focused
-Python class with a single responsibility, a plain-dictionary contract, and no framework coupling — so
-each can be unit-tested without a database or an HTTP server.
+Each agent is a small, independently testable Python class in `backend/app/agents/`. Every agent
+inherits from a shared `BaseAgent`, receives the same shared financial snapshot, and returns the same
+shape: a headline, a narrative summary and a structured payload.
 
-| # | Agent | Responsibility | Representative output |
+| Agent | Module | What it analyses | What it returns |
 | --- | --- | --- | --- |
-| 1 | **Transaction Agent** | Normalises and categorises spends, computes the round-up for each transaction, totals round-up opportunity, flags duplicate and impulse purchases | Categorised transactions, round-up total, flagged items |
-| 2 | **Spending Intelligence Agent** | Analyses spending patterns: category mix, top merchants, month-over-month windows, subscriptions, forecast and anomalies | Headline insight list with severity and supporting figures |
-| 3 | **Savings Goal Agent** | Evaluates goals: progress, required monthly pace, priority ranking, allocation of savings and the single best next move | Ranked goals, allocation plan, `recommendation` |
-| 4 | **Financial Behaviour Agent** | Identifies behaviour patterns and turns them into a habit score, label, saving streak and coaching notes | `score` (0–100), `label`, `streak_weeks`, `habits` |
-| 5 | **Smart Budget Agent** | Builds envelope budgets from income and history, measures pace, and produces per-category alerts | `pace`, `total_budget_cents`, `total_spent_cents`, `alerts` |
+| **Transaction Agent** | `transaction_agent.py` | The transaction list: categories, round-up opportunities, anomalies | Categorised spend totals, total round-up potential, flagged unusual transactions |
+| **Spending Intelligence Agent** | `spending_agent.py` | Category mix, merchant concentration, daily run rate | Category breakdown, top merchants, month-end projection, written insight |
+| **Savings Goal Agent** | `savings_goal_agent.py` | Goal progress, deadlines, priorities, available savings | Ranked goals, progress percentages, per-goal allocation of spare savings |
+| **Financial Behaviour Agent** | `behaviour_agent.py` | The full ledger: consistency, conversion, withdrawal discipline | Behaviour headline, saving-consistency signal, weekend/weekday pattern |
+| **Smart Budget Agent** | `budget_agent.py` | Income, category spend and adaptive budget limits | Per-category budget, spent, remaining, pace status and overall verdict |
 
-### The orchestrator
+All five are also described to the frontend by `GET /api/agents`, so the UI never hard-codes the
+agent list:
 
-`backend/app/orchestrator.py` is the coordination layer. It:
-
-1. **Builds shared context** — one consistent snapshot of the user, pockets, goals, transactions and
-   savings records, so all agents reason about the same state within a single request.
-2. **Runs the agents** — the registry (`agent_registry()`) executes all five against that context and
-   collects their dictionaries.
-3. **Persists the audit trail** — one `AgentRun` row per agent (plus the combined run) with its engine,
-   headline and JSON payload, which powers the *Agents* screen's history.
-4. **Merges the results** into a single dashboard snapshot: `summary`, `round_up`, `spending`, `goals`,
-   `savings_goal`, `behaviour`, `budget`, `insights` and `ai`.
-5. **Handles write paths** — processing a transaction applies the round-up and allocation, records the
-   ledger entries, and returns the refreshed snapshot so the UI updates immediately.
-6. **Requests an optional AI brief** — see below.
-
-```python
-# Illustrative shape of an agent result
+```json
 {
-    "agent": "savings_goal",
-    "headline": "Emergency Fund is closest to completion",
-    "goals": [...],                 # ranked, with progress_pct and required_monthly_cents
-    "allocation": [...],            # how the next round-up is split
-    "recommendation": {...}         # the single best next move
+  "agents": [
+    { "key": "transaction",  "name": "Transaction Agent",            "description": "Categorises spending, calculates round-ups and flags anomalies." },
+    { "key": "spending",     "name": "Spending Intelligence Agent",  "description": "Explains where money goes and predicts the month-end position." },
+    { "key": "savings_goal", "name": "Savings Goal Agent",           "description": "Tracks goal progress and allocates every spare cent optimally." },
+    { "key": "behaviour",    "name": "Financial Behaviour Agent",    "description": "Describes saving habits and discipline over time." },
+    { "key": "budget",       "name": "Smart Budget Agent",           "description": "Sets adaptive category budgets and watches spending pace." }
+  ]
 }
 ```
 
-### Deterministic logic vs. LLM narration
+---
 
-This distinction is deliberate and visible in the product:
+## 4. The Orchestrator
 
-- **All financial computation is deterministic Python.** Round-ups, allocation, affordability,
-  categorisation, forecasts, scores, budgets and report totals are pure functions in
-  `backend/app/finance.py` and in the agents. They are unit-tested and produce identical output for
-  identical input. No agent *requires* an LLM to do its job.
-- **The LLM is an optional narrative layer.** When an API key is configured, `backend/app/llm.py` sends a
-  trimmed snapshot to an OpenAI-compatible chat-completions endpoint and asks for a short JSON brief
-  (headline, 2–3 sentences, 2–3 actions). Responses are parsed defensively and length-capped.
-- **Without a key — or if the provider fails — the app falls back to a rule-based brief** assembled from
-  the agents' own findings, clearly labelled `engine: "rules"`. It is never presented as model output.
-  The deployed demo runs in this mode, so the product is fully functional with no credentials.
-- **The API key never reaches the browser.** The frontend calls Pennywise endpoints only; the server
-  decides whether an LLM is available.
+`backend/app/orchestrator.py` is the coordination layer. It owns no financial logic of its own — it
+assembles context, runs the agents, persists what happened and merges the results.
+
+### 4.1 Building the shared financial snapshot
+
+Before any agent runs, the orchestrator builds one immutable snapshot of the user's finances from
+SQLite:
+
+| Snapshot section | Contents |
+| --- | --- |
+| **User** | Name, monthly income, round-up preference |
+| **Transactions** | The current month's transactions, each with amount, category and round-up |
+| **Pockets** | Every savings pocket with its current balance |
+| **Goals** | Every goal with target, saved amount, deadline and priority |
+| **Derived metrics** | Totals, remaining income, savings rate, round-up total, category rollups |
+
+Passing one snapshot to every agent is a deliberate design choice: it guarantees the five agents
+analyse the *same* numbers in a single request, so their outputs cannot contradict each other because
+of a mid-request write.
+
+### 4.2 Coordinating the five agents
+
+The orchestrator holds a registry of agents keyed by `transaction`, `spending`, `savings_goal`,
+`behaviour` and `budget`. On a full run it iterates the registry, passes each agent the shared
+snapshot, and collects the returned payloads. Any single agent can also be executed in isolation
+through `POST /api/agents/{key}/run`, which uses the same snapshot and the same persistence path.
+
+### 4.3 Persisting each execution as an `AgentRun`
+
+Every execution — whether part of a full orchestration or an individual run — writes one `AgentRun`
+row before the response is returned:
+
+| Field | Purpose |
+| --- | --- |
+| `agent` | Which agent ran (`transaction`, `spending`, …) |
+| `headline` | The one-line conclusion shown in the UI |
+| `engine` | `rules` or `llm` — how the narrative was produced |
+| `payload` | The full structured JSON result |
+| `created_at` | UTC timestamp |
+
+The run history is what the Agents screen displays and what `GET /api/agents/runs` serves, so agent
+activity is auditable rather than transient. On the live deployment all five agents have persisted
+runs recorded.
+
+### 4.4 Combining outputs into financial insights
+
+The merged result is returned as one coherent picture rather than five disconnected reports:
+
+- **Budget and spending** are joined to explain *why* a category is ahead of plan.
+- **Goal allocations** are reconciled against the savings the behaviour agent considers sustainable.
+- **Round-up totals** from the transaction agent are the input to the savings narrative.
+- **Insights** combine the deterministic figures with the optional written brief.
+
+The frontend therefore makes a small number of calls and receives a consistent, self-described
+snapshot of the user's financial position.
 
 ---
 
-## 4. Technology Stack
+## 5. AI Functionality, Honestly Described
 
-| Layer | Technology | Why |
-| --- | --- | --- |
-| **Backend** | Python 3.13, FastAPI 0.165, Starlette, Pydantic 2 | Async API with automatic OpenAPI docs and typed request/response contracts |
-| **ORM & database** | SQLAlchemy 2.1 + SQLite (WAL, foreign keys on) | Zero-ops persistent storage that ships with the app |
-| **AI / agents** | Pure-Python agent classes, `httpx` for an OpenAI-compatible provider | Deterministic core with an optional LLM narrative layer |
-| **Frontend** | React 19, TypeScript 5.9, Vite 8 | Fast typed SPA with instant HMR |
-| **Styling** | Hand-written CSS design system (`styles.css`) | Premium fintech look without a UI framework dependency |
-| **Testing** | pytest (+ FastAPI `TestClient`) | Covers money maths, agents and end-to-end API workflows |
-| **Packaging** | Docker multi-stage (Node build → Alpine Python runtime), uvicorn | One container serves the API, the SPA and the database |
+This distinction matters for evaluating the project, so it is stated plainly.
+
+### Deterministic rules engine — always active, no API key required
+
+All five agents, the orchestrator, the round-up engine, the affordability checks, the budget
+generation and every number on the dashboard are computed by ordinary Python in
+`backend/app/finance.py` and the agent modules. They use explicit arithmetic, thresholds and
+category rules.
+
+- **No API key is needed** for the application to be fully functional.
+- Results are reproducible: the same data always produces the same figures.
+- This is what the tests exercise, and what runs on the live deployment today
+  (`engine: "rules"` on every stored run).
+
+### Optional LLM layer — written financial briefs only
+
+If a backend API key is configured, `backend/app/llm.py` may be called to turn the already-computed
+figures into a short natural-language brief. The model is given the deterministic results as context;
+it explains them.
+
+- **The LLM never calculates the financial values.** Amounts, round-ups, budgets and projections come
+  from Python regardless of whether a key is present.
+- If the key is missing, blank or the request fails, the system falls back to a rules-generated brief
+  and records `engine: "rules"`. It never fabricates a model response.
+- The key is read only on the server (`config.py`) and is never exposed to the browser. `/api/config`
+  reports whether AI is enabled and which model name is configured — never the key itself.
+
+> **To be explicit:** the five agents are *not* each powered by an LLM. They are deterministic
+> analytical modules. The LLM is an optional presentation layer on top of their output.
 
 ---
 
-## 5. Architecture
+## 6. Technology Stack
+
+Versions below are the ones pinned in the repository's manifests.
+
+| Layer | Technology | Version | Role |
+| --- | --- | --- | --- |
+| Language | **Python** | 3.13 | Backend, agents, financial logic |
+| Framework | **FastAPI** | 0.165.1 | HTTP API, validation, OpenAPI docs |
+| Server | Uvicorn | 0.55.0 | ASGI server |
+| ORM | **SQLAlchemy** | 2.1.9 | Models, sessions, queries |
+| Database | **SQLite** | built in | Persistent storage (`data/pennywise.db`) |
+| Validation | Pydantic | 2.13.3 | Request/response schemas |
+| Language | **TypeScript** | 5.9.3 | Frontend type safety |
+| UI library | **React** | 19.3.1 | Component-based dashboard |
+| Build tool | **Vite** | 8.4.1 | Dev server, production bundling |
+| Testing | pytest + httpx | 9.0.3 / 0.28.1 | 36 backend tests over the API and finance logic |
+| Styling | Hand-written CSS | — | Custom design system in `frontend/src/styles.css` |
+| Container | Docker | — | Two-stage Alpine image (Node build → Python runtime) |
+
+### A note on styling and Tailwind CSS
+
+The styling requirement is worth correcting rather than papering over: **Tailwind CSS is not a
+dependency of this project.** `frontend/package.json` declares only `react`, `react-dom` and their
+types, plus Vite and TypeScript as dev dependencies.
+
+The UI instead uses a hand-written design system — a token-based CSS file
+(`frontend/src/styles.css`, ~26 KB compiled) with reusable components in
+`frontend/src/components/ui.tsx`. It produces the same premium dashboard look without adding a build
+plugin or a utility framework. Adding Tailwind would be a reasonable future refactor, but documenting
+it as present would be inaccurate.
+
+No other libraries are used beyond those listed above.
+
+---
+
+## 7. System Architecture
 
 ```mermaid
 flowchart TD
-    U["👤 User"] --> FE["React + TypeScript Dashboard<br/>(Vite build · 7 views)"]
+    User(["👤 User"])
 
-    FE -->|"fetch JSON · /api/*"| API["FastAPI Application<br/>backend/app/main.py"]
+    subgraph Client["Frontend — React 19 + TypeScript + Vite"]
+        UI["Dashboard · Transactions · Goals<br/>Pockets · Insights · Reports · Agents"]
+        Store["Store (single source of truth)"]
+        Client2["Typed API client<br/>relative /api requests"]
+        UI --> Store --> Client2
+    end
 
-    API --> ROUTERS["Routers<br/>dashboard · transactions · goals<br/>pockets · insights · reports"]
-    ROUTERS --> ORCH["🧠 Orchestrator<br/>orchestrator.py"]
+    subgraph Server["Backend — FastAPI (Python 3.13)"]
+        Routers["Routers<br/>dashboard · transactions · goals<br/>pockets · insights · reports"]
+        Orchestrator["🧠 Orchestrator"]
+        Finance["Deterministic finance engine<br/>round-ups · affordability · budgets"]
+        LLM["Optional LLM brief<br/>llm.py"]
 
-    ORCH --> CTX["Shared financial context<br/>user · pockets · goals ·<br/>transactions · savings records"]
+        subgraph Agents["Five specialised agents"]
+            A1["Transaction Agent"]
+            A2["Spending Intelligence Agent"]
+            A3["Savings Goal Agent"]
+            A4["Financial Behaviour Agent"]
+            A5["Smart Budget Agent"]
+        end
 
-    CTX --> A1["Transaction<br/>Agent"]
-    CTX --> A2["Spending<br/>Intelligence Agent"]
-    CTX --> A3["Savings Goal<br/>Agent"]
-    CTX --> A4["Financial<br/>Behaviour Agent"]
-    CTX --> A5["Smart Budget<br/>Agent"]
+        Routers --> Orchestrator
+        Orchestrator -->|"shared snapshot"| Agents
+        Agents -->|"AgentRun + payload"| Orchestrator
+        Routers --> Finance
+        Orchestrator -.->|"only if a key is set"| LLM
+    end
 
-    A1 --> MERGE["Combined snapshot<br/>insights · goals · behaviour ·<br/>budget · round-up · summary"]
-    A2 --> MERGE
-    A3 --> MERGE
-    A4 --> MERGE
-    A5 --> MERGE
+    subgraph Data["Persistence"]
+        DB[("SQLite<br/>users · transactions · goals<br/>pockets · savings records · agent runs")]
+    end
 
-    MERGE --> BRIEF{"AI brief<br/>key configured?"}
-    BRIEF -->|"yes"| LLM["LLM provider<br/>(OpenAI-compatible, server-side key)"]
-    BRIEF -->|"no / failure"| RULES["Deterministic rules engine<br/>engine = 'rules'"]
-
-    LLM --> OUT["Dashboard snapshot<br/>+ coaching brief"]
-    RULES --> OUT
-    OUT --> API
-    API -->|"JSON"| FE
-
-    MERGE --> DB[("SQLite<br/>users · pockets · goals ·<br/>transactions · savings_records ·<br/>agent_runs")]
-    ORCH --> DB
-    ROUTERS --> DB
-    FE -.->|"immediate refresh<br/>after every write"| FE
+    Client2 -->|"HTTP /api/*"| Routers
+    Routers --> DB
+    Orchestrator --> DB
+    Orchestrator -->|"combined insights"| Routers
+    Routers -->|"JSON snapshot"| Client2
 ```
 
-**Key structural points**
-
-- **One origin in production.** FastAPI mounts the compiled SPA and serves `/api/*`; any other path
-  returns `index.html`, so the frontend never needs CORS configuration when self-hosted.
-- **One snapshot per request.** The orchestrator builds context once and passes it to every agent,
-  eliminating the inconsistency of each agent querying the database separately.
-- **Writes return the new state.** Transaction, goal and pocket endpoints respond with the refreshed
-  snapshot, which is why the dashboard updates immediately rather than after a manual reload.
+**Reading the diagram:** the browser never talks to the database or the model provider directly.
+React sends relative `/api` requests to FastAPI on the same origin; FastAPI reads and writes SQLite;
+the orchestrator fans out to the five agents with one shared snapshot and merges their output. The
+dashed edge is optional and never carries computed financial values.
 
 ---
 
-## 6. Application Workflow
+## 8. Application Workflow
 
-A typical session, end to end:
+A typical session, from a single purchase to a funded goal:
+
+1. **Record a spend.** The user adds a £4.30 coffee on the Transactions screen.
+2. **Validate and categorise.** FastAPI rejects malformed input; the transaction agent assigns the
+   Dining category and flags it if it is unusual for this user.
+3. **Round up automatically.** The round-up engine computes £0.70 and writes a `SavingsRecord` to the
+   ledger.
+4. **Update immediately.** The endpoint returns the recalculated dashboard snapshot, so the balance,
+   savings total and charts change in the same interaction — no refresh, no polling.
+5. **Read the insight.** The Insights view shows the new category delta, the updated month-end
+   projection and the behaviour summary.
+6. **Check affordability.** The user wants to put £200 into a goal. The check compares that amount
+   with remaining income and either accepts it or returns a reason and a safe alternative.
+7. **Fund the goal.** A contribution moves money from the pocket to the goal, writes a ledger record
+   and recalculates progress and the projected completion date.
+8. **Review the agents.** The Agents screen shows the run history — which agent ran, when, its
+   headline and whether the narrative came from rules or the optional LLM.
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor User
-    participant UI as React Dashboard
-    participant API as FastAPI
-    participant Orch as Orchestrator
-    participant Agents as Five Agents
-    participant DB as SQLite
+    actor U as User
+    participant R as React dashboard
+    participant A as FastAPI /api
+    participant O as Orchestrator
+    participant G as Five agents
+    participant D as SQLite
 
-    User->>UI: Record a $4.30 coffee
-    UI->>API: POST /api/transactions
-    API->>Orch: process_transaction(payload)
-    Orch->>Agents: categorise + compute round-up
-    Agents-->>Orch: category "Dining", round_up_cents = 70
-    Orch->>DB: insert Transaction + SavingsRecord(roundup 70¢)
-    Orch->>DB: credit goal / primary pocket by allocation
-    Orch->>Agents: re-run all five on the new context
-    Agents-->>Orch: insights, goal ranking, budget pace, habit score
-    Orch->>DB: persist AgentRun rows (audit trail)
-    Orch-->>API: fresh dashboard snapshot + brief
-    API-->>UI: 201 Created + snapshot
-    UI-->>User: Dashboard, goals and round-up total update instantly
+    U->>R: Add transaction (£4.30 coffee)
+    R->>A: POST /api/transactions
+    A->>A: Validate + categorise
+    A->>D: INSERT transaction
+    A->>D: INSERT round-up SavingsRecord (£0.70)
+    A->>O: Build snapshot
+    O->>G: Run agents with shared snapshot
+    G-->>O: Headlines + payloads
+    O->>D: INSERT AgentRun rows
+    O-->>A: Combined insights
+    A-->>R: Transaction + round-up + fresh dashboard
+    R-->>U: Balances, charts and insights update immediately
+
+    U->>R: Contribute £200 to a goal
+    R->>A: POST /api/goals/{id}/contribute
+    A->>A: Affordability check
+    alt Affordable
+        A->>D: INSERT SavingsRecord + update goal and pocket
+        A-->>R: Accepted + new dashboard
+    else Not affordable
+        A-->>R: Rejected with reason and safe alternative
+    end
 ```
-
-1. **Open the app** → the backend seeds (once) or loads the demo profile and returns a complete snapshot.
-2. **Record a spend** → it is categorised, a round-up is computed and allocated, and ledger entries are
-   written in the same transaction.
-3. **Watch savings move** → goal progress, pocket balances and the round-up total update immediately.
-4. **Fund a goal manually** → the affordability check approves or rejects the contribution with a reason.
-5. **Review insights** → spending mix, forecast, subscriptions, habit score and budget pace are explained
-   in plain language.
-6. **Read the monthly report** → totals, month-over-month comparison and the coaching brief for any month.
-7. **Inspect the agents** → see what each agent decided, when it ran and with which engine.
 
 ---
 
-## 7. Project Structure
+## 9. Project Structure
 
-```
-Pennywise/
+```text
+PennyWise/
+├── README.md
+├── Dockerfile                     # Two-stage build: Node compiles the UI, Python serves it
+├── pytest.ini                     # pythonpath=. , testpaths=backend/tests
+├── data/                          # SQLite lives here at runtime (pennywise.db)
+│
 ├── backend/
+│   ├── requirements.txt           # Fully pinned runtime + test dependencies
+│   ├── api/
+│   │   └── index.py               # Optional serverless adapter (not used by AppJet hosting)
 │   ├── app/
-│   │   ├── main.py            FastAPI app factory, CORS, /api/health, /api/config, SPA fallback
-│   │   ├── config.py          Environment-driven settings (AI key never leaves the server)
-│   │   ├── db.py              SQLAlchemy engine/session, SQLite WAL + foreign keys, init_db()
-│   │   ├── models.py          User, Pocket, Goal, Transaction, SavingsRecord, AgentRun
-│   │   ├── schemas.py         Pydantic request/response contracts
-│   │   ├── finance.py         Pure functions: round-ups, allocation, affordability, analytics
-│   │   ├── serializers.py     ORM → API payload mapping (cents, ISO timestamps, colours)
-│   │   ├── orchestrator.py    Builds context, runs all five agents, persists runs, merges snapshot
-│   │   ├── llm.py             Optional LLM brief + deterministic rules fallback
-│   │   ├── seed.py            Idempotent demo data (2 months of transactions, 4 pockets, 3 goals)
+│   │   ├── main.py                # FastAPI app, CORS, router mounting, SPA fallback
+│   │   ├── config.py              # Environment-driven settings, defensive parsing
+│   │   ├── db.py                  # Engine, session factory, SQLite pragmas, init_db
+│   │   ├── models.py              # User, Transaction, Pocket, Goal, SavingsRecord, AgentRun
+│   │   ├── schemas.py             # Pydantic request models
+│   │   ├── serializers.py         # Model → JSON payload helpers
+│   │   ├── finance.py             # Round-ups, affordability, budgets, projections
+│   │   ├── orchestrator.py        # Shared snapshot, agent registry, run persistence
+│   │   ├── llm.py                 # Optional narrative layer + rules fallback
+│   │   ├── seed.py                # Realistic demo data (Ava Bennett)
 │   │   ├── agents/
-│   │   │   ├── base.py                  Agent contract + shared helpers
-│   │   │   ├── transaction_agent.py     Normalisation, categorisation, round-up opportunity
-│   │   │   ├── spending_agent.py        Category mix, merchants, forecast, subscriptions, anomalies
-│   │   │   ├── savings_goal_agent.py    Progress, pace, ranking, allocation, next best move
-│   │   │   ├── behaviour_agent.py       Habit score, streak, behavioural coaching
-│   │   │   └── budget_agent.py          Envelope budgets, pace, category alerts
+│   │   │   ├── base.py            # BaseAgent contract
+│   │   │   ├── transaction_agent.py
+│   │   │   ├── spending_agent.py
+│   │   │   ├── savings_goal_agent.py
+│   │   │   ├── behaviour_agent.py
+│   │   │   └── budget_agent.py
 │   │   └── routers/
-│   │       ├── dashboard.py   Session, dashboard snapshot, demo reset
-│   │       ├── transactions.py List/create/simulate transactions, categories
-│   │       ├── goals.py       Goal CRUD, contributions, per-goal plan
-│   │       ├── pockets.py     Pockets, deposits, withdrawals, ledger
-│   │       ├── insights.py    Insights, agent registry, run history, single-agent runs
-│   │       └── reports.py     Available months, monthly report
-│   ├── tests/
-│   │   ├── conftest.py        Isolated temp-database fixtures + TestClient
-│   │   ├── test_finance.py    Round-ups, allocation, affordability, analytics
-│   │   ├── test_agents.py     Registry, per-agent output, orchestration, run persistence
-│   │   └── test_api.py        End-to-end API workflows and validation
-│   └── requirements.txt       Pinned runtime + test dependencies
-├── frontend/
-│   ├── src/
-│   │   ├── App.tsx            Shell, navigation between the seven views
-│   │   ├── api.ts             Typed client for every endpoint
-│   │   ├── store.tsx          Dashboard snapshot state, toasts, refresh after writes
-│   │   ├── types.ts           Shared TypeScript types mirroring API payloads
-│   │   ├── format.ts          Currency, date and percentage formatting
-│   │   ├── styles.css         Design system: tokens, layout, cards, charts, responsive rules
-│   │   ├── components/ui.tsx  Cards, charts, modals, icons
-│   │   └── views/             Dashboard, Transactions, Goals, Pockets, Insights, Reports, Agents
-│   ├── vite.config.ts         Dev server + /api proxy to the FastAPI backend
-│   └── package.json           React 19, TypeScript 5.9, Vite 8
-├── Dockerfile                 Multi-stage: Vite build → Alpine Python image running uvicorn
-├── pytest.ini                 Test paths and options
-└── README.md
+│   │       ├── deps.py            # Shared dependencies (db session, current user)
+│   │       ├── dashboard.py       # Session, dashboard, demo reset
+│   │       ├── transactions.py    # List, create, simulate, categories
+│   │       ├── goals.py           # CRUD, contribute, plan
+│   │       ├── pockets.py         # Pockets, deposit, withdraw, ledger
+│   │       ├── insights.py        # Insights, refresh, agents, runs
+│   │       └── reports.py         # Monthly reports
+│   └── tests/
+│       ├── conftest.py            # Isolated temp database per test run
+│       ├── test_finance.py        # Round-ups, affordability, budget maths
+│       ├── test_agents.py         # Each agent + full orchestration
+│       └── test_api.py            # End-to-end API workflows
+│
+└── frontend/
+    ├── package.json               # React 19, TypeScript 5.9, Vite 8
+    ├── vite.config.ts             # Dev proxy: /api → http://127.0.0.1:8000
+    ├── index.html
+    └── src/
+        ├── main.tsx               # Entry point
+        ├── App.tsx                # Shell, navigation, view routing
+        ├── api.ts                 # Typed client; BASE = VITE_API_BASE ?? "" (relative /api)
+        ├── store.tsx              # Dashboard state and mutations
+        ├── types.ts               # Shared TypeScript types
+        ├── format.ts              # Currency, date and label helpers
+        ├── styles.css             # Design system (hand-written, no Tailwind)
+        ├── components/ui.tsx      # Card, Chip, Icon, Skeleton, EmptyState
+        └── views/
+            ├── Dashboard.tsx      ├── Insights.tsx    └── Reports.tsx
+            ├── Transactions.tsx   ├── Goals.tsx       └── Agents.tsx
+            └── Pockets.tsx
 ```
 
 ---
 
-## 8. API Reference
-
-All endpoints are JSON and live under `/api`. Interactive documentation: `/docs` (Swagger UI) and
-`/redoc`.
-
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| `GET` | `/api/health` | Liveness probe with app name, version and AI engine |
-| `GET` | `/api/config` | Public, non-secret configuration (tagline, currency, AI engine label) |
-| `GET` | `/api/session` | The current demo profile |
-| `PATCH` | `/api/session` | Update profile settings (name, monthly income, round-ups on/off) |
-| `GET` | `/api/dashboard` | Complete snapshot: summary, round-ups, spending, goals, behaviour, budget, insights, AI brief |
-| `POST` | `/api/demo/reset` | Re-seed the demo dataset |
-| `GET` | `/api/transactions` | Transaction history with search and filters |
-| `POST` | `/api/transactions` | Record a spend — categorises, applies the round-up, allocates savings, returns the new snapshot |
-| `POST` | `/api/transactions/simulate` | Generate realistic demo transactions (and their round-ups) |
-| `GET` | `/api/transactions/categories` | Known categories and their display colours |
-| `GET` | `/api/goals` | All goals with progress and pace |
-| `POST` | `/api/goals` | Create a goal (optionally with a pocket) |
-| `PATCH` | `/api/goals/{id}` | Update a goal |
-| `DELETE` | `/api/goals/{id}` | Delete a goal |
-| `POST` | `/api/goals/{id}/contribute` | Contribute to a goal (affordability-checked) |
-| `GET` | `/api/goals/{id}/plan` | The savings plan for one goal |
-| `GET` | `/api/pockets` | Savings pockets with balances |
-| `POST` | `/api/pockets` | Create a pocket |
-| `POST` | `/api/pockets/{id}/deposit` | Deposit into a pocket |
-| `POST` | `/api/pockets/{id}/withdraw` | Withdraw from a pocket (negative ledger entry) |
-| `GET` | `/api/ledger` | Every savings movement: round-ups, contributions, deposits, withdrawals |
-| `GET` | `/api/insights` | Aggregated agent insights |
-| `POST` | `/api/insights/refresh` | Re-run the orchestrator and refresh the AI brief |
-| `GET` | `/api/agents` | The five agents, their keys and latest headlines |
-| `GET` | `/api/agents/runs` | Persisted run history (engine, headline, payload) |
-| `POST` | `/api/agents/{key}/run` | Run one agent on demand |
-| `GET` | `/api/reports/months` | Months that contain transactions |
-| `GET` | `/api/reports?month=YYYY-MM` | Monthly report (defaults to the current month) |
-
-**Conventions**
-
-- Money is **integer cents** everywhere (`amount_cents`, `target_cents`, `balance_cents`); the frontend
-  formats it for display.
-- Timestamps are ISO-8601 UTC strings.
-- Validation errors return `422`; missing resources return `404`; malformed domain values (e.g. a bad
-  `month`) return `400`.
-
----
-
-## 9. Getting Started
+## 10. Local Installation and Execution
 
 ### Prerequisites
 
-- Python **3.13+**
-- Node.js **20+** (for the frontend build)
-- No external database, account or API key is required.
+- **Python 3.13+** (3.13 is what the container uses)
+- **Node.js 20+** and npm (the Docker build uses Node 26)
+- No database server is required — SQLite is created automatically on first run.
 
-### Option A — run the whole app as one service (recommended)
+Clone the repository:
 
 ```bash
-# 1. Backend dependencies
-cd backend
-pip install -r requirements.txt
-
-# 2. Build the dashboard
-cd ../frontend
-npm install
-npm run build          # tsc --noEmit && vite build → frontend/dist
-
-# 3. Serve API + dashboard on one port
-cd ../backend
-uvicorn app.main:app --host 0.0.0.0 --port 8000
+git clone https://github.com/Impana-N/PennyWise.git
+cd PennyWise
 ```
 
-Open <http://localhost:8000>. The SQLite database is created and seeded with demo data on first start;
-API docs are at <http://localhost:8000/docs>.
-
-### Option B — hot-reload development
+### 10.1 Backend — FastAPI
 
 ```bash
-# Terminal 1 — API
 cd backend
+python3 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
-
-# Terminal 2 — frontend
-cd frontend
-npm install
-npm run dev            # http://localhost:5173
 ```
 
-Vite proxies `/api` to `http://127.0.0.1:8000`, so the dev server and the API behave like a single origin.
+The API is now at **http://127.0.0.1:8000**, interactive documentation at
+**http://127.0.0.1:8000/docs**, and the health check at **http://127.0.0.1:8000/api/health**.
 
-### Option C — Docker
+On first start the app creates `data/pennywise.db` and seeds a demo profile with two months of
+transactions, four pockets and three goals, so every screen has data immediately.
+
+> Run backend commands from the `backend/` directory so `app.main` resolves as an import path.
+
+### 10.2 Frontend — React + TypeScript
+
+In a second terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open **http://localhost:5173**. Vite proxies every `/api` request to `http://127.0.0.1:8000` (see
+`vite.config.ts`), so no CORS configuration or environment variable is needed for local development.
+
+Available scripts:
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Development server with hot reload on port 5173 |
+| `npm run build` | `tsc --noEmit && vite build` → `frontend/dist` |
+| `npm run preview` | Serve the production bundle locally |
+| `npm run typecheck` | TypeScript check only |
+
+### 10.3 Single-origin production run (how it is actually hosted)
+
+FastAPI serves both the API and the compiled dashboard, which is why the deployed app needs no
+separate frontend host:
+
+```bash
+cd frontend && npm run build && cd ..
+cd backend && uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+
+Open **http://127.0.0.1:8000** — the same origin serves the UI and `/api`, and the frontend's relative
+requests resolve automatically.
+
+### 10.4 Docker
 
 ```bash
 docker build -t pennywise .
 docker run --rm -p 8000:8000 pennywise
 ```
 
-The image is multi-stage: Node builds the SPA, then an Alpine Python image runs uvicorn on
-`0.0.0.0:8000` as a **non-root** user. Mount `/app/data` to keep the SQLite file across container
-restarts:
+The image builds the frontend with Node, then copies `dist/` into a Python 3.13 Alpine runtime that
+runs as a non-root user on port 8000.
+
+### 10.5 Running the tests
+
+From the repository root:
 
 ```bash
-docker run --rm -p 8000:8000 -v pennywise-data:/app/data pennywise
+python3 -m pytest
 ```
 
-### Resetting the demo data
-
-Use **Reset demo** in the UI, or:
-
-```bash
-curl -X POST http://localhost:8000/api/demo/reset
-```
+`pytest.ini` sets `pythonpath = .` and `testpaths = backend/tests`, so no extra configuration is
+needed. Each run uses an isolated temporary database.
 
 ---
 
-## 10. Configuration
+## 11. Environment Variables
 
-Everything is environment-driven and parsed defensively — an unset, blank or malformed variable falls
-back to a safe default instead of crashing at import time. All variables are optional.
+Every variable is optional — the application runs fully with none of them set. All are read
+server-side in `backend/app/config.py`; only `VITE_API_BASE` is a frontend variable. **No keys,
+tokens or secrets are stored in this repository.**
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `PENNYWISE_DATA_DIR` | `./data` (`/tmp/pennywise` on serverless) | Directory holding the SQLite file |
-| `DATABASE_URL` | `sqlite:///<data dir>/pennywise.db` | Full SQLAlchemy database URL |
-| `PENNYWISE_FRONTEND_DIST` | `./frontend/dist` | Location of the compiled SPA to serve |
-| `OPENAI_API_KEY` / `AI_API_KEY` | unset | Enables LLM-written briefs; **server-side only** |
-| `OPENAI_BASE_URL` | `https://api.openai.com/v1` | Any OpenAI-compatible endpoint |
-| `PENNYWISE_AI_MODEL` | `gpt-4o-mini` | Model used for the coaching brief |
-| `PENNYWISE_AI_TIMEOUT` | `25` | Provider timeout in seconds |
-| `PENNYWISE_ROUND_UP_NEAREST` | `100` | Round-up increment in cents |
+| `DATABASE_URL` | `sqlite:///<data_dir>/pennywise.db` | SQLAlchemy connection string |
+| `PENNYWISE_DATA_DIR` | `<repo>/data` (or `/tmp/pennywise` on Vercel) | Directory holding the SQLite file |
+| `PENNYWISE_FRONTEND_DIST` | `<repo>/frontend/dist` | Where FastAPI finds the compiled dashboard |
+| `OPENAI_API_KEY` | unset | Enables the optional LLM brief. **Never commit a value.** |
+| `AI_API_KEY` | unset | Alternative name for the same key |
+| `OPENAI_BASE_URL` | `https://api.openai.com/v1` | API base URL for the optional LLM |
+| `PENNYWISE_AI_MODEL` | `gpt-4o-mini` | Model name reported by `/api/config` |
+| `PENNYWISE_AI_TIMEOUT` | `25.0` | LLM request timeout in seconds |
+| `PENNYWISE_ROUND_UP_NEAREST` | `100` | Round-up granularity in cents |
 | `PENNYWISE_ROUND_UPS` | `true` | Global default for round-ups |
-| `PENNYWISE_MAX_ROUND_UP_CENTS` | `99` | Cap on a single round-up |
+| `PENNYWISE_MAX_ROUND_UP_CENTS` | `99` | Maximum round-up per transaction |
 | `PENNYWISE_DEMO_EMAIL` | `ava@pennywise.app` | Email of the seeded demo profile |
-| `PENNYWISE_CORS_ORIGINS` | local dev origins | Allowed browser origins (comma-separated) |
-| `PENNYWISE_CORS_ORIGIN_REGEX` | any `*.vercel.app` origin | Regex alternative for preview deployments |
-| `PORT` | `8000` | Port uvicorn binds to in the container |
+| `PENNYWISE_CORS_ORIGINS` | `localhost:5173, 127.0.0.1:5173, localhost:3000` | Allowed origins for a separate frontend |
+| `PENNYWISE_CORS_ORIGIN_REGEX` | `https://*.vercel.app` | Regex for preview origins (only needed for split hosting) |
+| `VITE_API_BASE` | empty (relative `/api`) | Frontend API base. **Leave unset for the single-origin deployment.** |
 
-**Without any AI key the application is fully functional** — the rules engine produces every insight,
-headline, recommendation and brief. Setting a key upgrades the narrative layer only; it never changes a
-financial calculation.
-
----
-
-## 11. Testing
-
-```bash
-# Backend: money maths, agent behaviour and end-to-end API workflows
-python3 -m pytest -q
-
-# Frontend: TypeScript typecheck + production bundle
-cd frontend && npm run build
-```
-
-The pytest suite runs against an isolated temporary database (never the development file) and covers:
-
-| Area | What is verified |
-| --- | --- |
-| **Money maths** (`test_finance.py`) | Cent conversion, round-up increments and caps, keyword categorisation, exact priority-weighted allocation, completed-goal handling, affordability limits, savings rate, goal progress, month helpers and analytics |
-| **Agents** (`test_agents.py`) | All five agents are registered, each produces a headline, the orchestrator runs every agent in one snapshot, unknown agents return 404, runs are persisted, and the brief uses the rules engine when no key is present |
-| **API workflows** (`test_api.py`) | Health/config, seeded dashboard, a new transaction applying a round-up and updating the dashboard immediately, SQLite persistence, switching round-ups off, validation failures, goal contribution updating goal + pocket, affordability rejection, goal creation with a pocket, deposit/withdrawal keeping the ledger balanced, monthly report matching transactions, filters and search, simulated transactions, insights aggregation and 404 handling |
+Configuration is parsed defensively: an unset, blank or malformed value falls back to its default
+instead of raising at import time.
 
 ---
 
-## 12. Data Model & Persistence
+## 12. API Reference
 
-SQLite through SQLAlchemy 2.1, with WAL journaling and `PRAGMA foreign_keys=ON`. All money columns are
-integer cents — never floats — so balances cannot drift.
+The live schema exposes **23 paths**, browsable at
+[`/docs`](https://jwno5r738c.dev.onappjet.com/docs).
 
-| Table | Purpose | Notable columns |
+| Method | Path | Purpose |
 | --- | --- | --- |
-| `users` | Profile and preferences | `monthly_income_cents`, `balance_cents`, `round_ups_enabled` |
-| `pockets` | Virtual savings containers | `balance_cents`, `is_primary`, unique per user+name |
-| `goals` | Savings targets | `target_cents`, `saved_cents`, `deadline`, `priority`, `status`, `pocket_id` |
-| `transactions` | Recorded spends | `amount_cents`, `round_up_cents`, `round_up_applied`, `category`, `occurred_at` |
-| `savings_records` | Immutable ledger of every movement | `amount_cents` (negative = withdrawal), `kind` (`roundup` / `manual` / …) |
-| `agent_runs` | Audit trail of agent executions | `agent`, `headline`, `engine` (`llm` / `rules`), `payload_json` |
+| `GET` | `/api/health` | Liveness and database check |
+| `GET` | `/api/config` | Public config: tagline, AI enabled, model name, round-up unit |
+| `GET` | `/api/session` | Current user + full dashboard snapshot |
+| `PATCH` | `/api/session` | Update name, monthly income or round-up preference |
+| `GET` | `/api/dashboard` | Recalculated dashboard snapshot |
+| `POST` | `/api/demo/reset` | Restore the seeded demo data |
+| `GET` | `/api/transactions` | List with category filter, search and limit |
+| `POST` | `/api/transactions` | Create a transaction, apply its round-up, return new snapshot |
+| `POST` | `/api/transactions/simulate` | Generate realistic demo transactions |
+| `GET` | `/api/transactions/categories` | Category catalogue |
+| `GET` | `/api/goals` | List goals with progress |
+| `POST` | `/api/goals` | Create a goal (optionally with its pocket) |
+| `PATCH` | `/api/goals/{goal_id}` | Update status, name or target |
+| `DELETE` | `/api/goals/{goal_id}` | Delete a goal |
+| `POST` | `/api/goals/{goal_id}/contribute` | Contribute, with affordability check |
+| `GET` | `/api/goals/{goal_id}/plan` | Allocation plan for reaching the goal |
+| `GET` | `/api/pockets` | List savings pockets |
+| `POST` | `/api/pockets` | Create a pocket |
+| `POST` | `/api/pockets/{pocket_id}/deposit` | Deposit into a pocket |
+| `POST` | `/api/pockets/{pocket_id}/withdraw` | Withdraw from a pocket |
+| `GET` | `/api/ledger` | Virtual savings ledger entries |
+| `GET` | `/api/insights` | Spending insights and analytics |
+| `POST` | `/api/insights/refresh` | Rebuild insights, optionally with the LLM brief |
+| `GET` | `/api/agents` | Agent registry |
+| `GET` | `/api/agents/runs` | Persisted `AgentRun` history |
+| `POST` | `/api/agents/{key}/run` | Execute one agent |
+| `GET` | `/api/reports/months` | Months with data |
+| `GET` | `/api/reports` | Monthly report for a month |
 
-**Seeding.** `seed.py` runs only when no user exists. It creates one demo profile, four pockets and three
-goals, then generates 63 days of plausible transactions (a daily coffee habit, weekend groceries, monthly
-rent and subscriptions, an occasional trip) and **replays every round-up through the same allocation
-logic the live API uses** — so seeded balances, goal totals and the ledger all agree.
+**Conventions:** money is transferred as integer cents; timestamps are ISO-8601 UTC; validation
+failures return `422`, missing resources `404` and rule violations (such as an unaffordable
+contribution) `400` with a human-readable `detail`.
 
 ---
 
-## 13. Design Decisions
+## 13. Testing and Verification
 
-| Decision | Rationale |
+Evidence from the latest verified run against this codebase and the live deployment:
+
+| Check | Command / method | Result |
+| --- | --- | --- |
+| **Backend test suite** | `python3 -m pytest -q` | **36 tests passed** |
+| **TypeScript check + production build** | `npm run build` (`tsc --noEmit && vite build`) | **Passed** — 27 modules transformed, `dist/assets/index.js` 289.54 kB |
+| **Dependency security scan** | OSV scanner, 72 packages | **Zero findings** |
+| **Live API routes** | HTTP checks against the deployed URL | **8 routes returned HTTP 200** |
+| **Browser interaction flows** | Managed Chromium, desktop | **3 flows passed** (Overview, Transactions, Agents) with 5 assertions |
+| **Agent execution** | `POST /api/agents/{key}/run` on the live app | **All five agents executed and their runs were persisted** |
+
+**The 36 backend tests cover:** round-up arithmetic and configuration, affordability acceptance and
+rejection, adaptive budget generation, category analytics, each of the five agents individually, the
+orchestrator running all agents in one snapshot, `AgentRun` persistence, unknown-agent `404`,
+transaction creation updating the dashboard immediately, SQLite persistence across requests,
+round-ups switched off, invalid input rejection, goal contributions updating goal and pocket together,
+oversized contributions blocked, goal creation with its pocket, and balanced pocket deposit/withdraw
+ledger entries.
+
+**The eight verified live routes:** `/api/health`, `/api/config`, `/api/dashboard`,
+`/api/transactions`, `/api/goals`, `/api/pockets`, `/api/insights`, `/api/agents/runs` — all `200`,
+with `/api/health` returning `{"status": "ok"}`.
+
+**The three verified browser flows:** the Overview dashboard rendering its figures, navigation to
+Transactions showing the transaction list, and navigation to Agents showing the control room and the
+agent roster.
+
+---
+
+## 14. Deployment
+
+The application is deployed on **AppJet** as a single containerised service.
+
+| Item | Value |
 | --- | --- |
-| **Integer cents, not floats** | Financial arithmetic must be exact; `$0.1 + $0.2` problems are unacceptable in a savings product. |
-| **Pure functions in `finance.py`** | Round-up, allocation and affordability rules are the product's core logic, so they are isolated from FastAPI and tested directly. |
-| **Agents return plain dictionaries** | Agents can be tested without a database, composed freely by the orchestrator, and serialised straight into `agent_runs`. |
-| **One orchestrator snapshot per request** | Guarantees the dashboard, agents and report never disagree about the same moment in time. |
-| **Deterministic-first AI** | A demo that only works with an API key and available credits is not a reliable product. Rules always work; the LLM is additive. |
-| **Writes return the refreshed snapshot** | Removes a round-trip and a class of stale-UI bugs — the dashboard reflects the new state as soon as the request resolves. |
-| **Single origin in production** | One container, one URL, no CORS in production, and a simpler deployment story. |
-| **Server-side secrets only** | The frontend never receives the AI key; it talks to Pennywise endpoints exclusively. |
+| **Hosting** | AppJet |
+| **Public URL** | **https://jwno5r738c.dev.onappjet.com** |
+| **Branch** | `appjet` |
+| **Runtime** | Python 3.13 Alpine, non-root user, Uvicorn on the platform-provided port |
+| **Topology** | One origin serving both the React build and the FastAPI backend |
+
+### How the two halves are served together
+
+1. The Docker build compiles the React app with Node and produces `frontend/dist`.
+2. The Python runtime stage copies that `dist` directory into the image next to the backend.
+3. FastAPI serves `/api/*` from the routers and falls back to `index.html` for the UI routes.
+4. The frontend issues **relative `/api` requests** (`BASE = import.meta.env.VITE_API_BASE ?? ""`), so
+   it targets whatever origin served the page.
+
+Consequences worth stating explicitly:
+
+- **No `VITE_API_BASE` is set** in production — a relative base is what makes the single origin work.
+- **No separate Vercel deployment is required.** The `backend/api/index.py` file is an optional
+  serverless adapter kept for split-hosting scenarios; it is not part of the AppJet deployment path.
+- Because frontend and backend share an origin, no CORS configuration is needed in production.
+
+### Updating the deployment
+
+Push to the `appjet` branch and redeploy. The build is reproducible from the pinned manifests in
+`backend/requirements.txt` and `frontend/package-lock.json`.
 
 ---
 
-## 14. Limitations & Scope
+## 15. Data Model
 
-Pennywise is a demonstration and academic project. These boundaries are intentional:
+Six SQLAlchemy models, all persisted in SQLite:
 
-- **Virtual ledger only.** There is no bank connection, no card network integration and no real money
-  movement. Pockets, goals and round-ups are internal bookkeeping, as the product name for its ledger
-  (`SavingsRecord`) reflects.
-- **Single demo profile, no authentication.** The API resolves one seeded demo user; there is no sign-up,
-  login, password reset or multi-tenant isolation. Adding auth would be the first step towards a real
-  deployment.
-- **SQLite is container-local.** The database lives at `/app/data/pennywise.db`. On AppJet's Free plan
-  there is no persistent disk, so a redeploy starts from freshly seeded demo data. Mounting a volume (or
-  switching `DATABASE_URL` to a managed Postgres instance) preserves data in a longer-lived deployment.
-- **LLM features are optional and credit-dependent.** The deployed demo runs the rules engine. With a
-  key configured, provider errors degrade gracefully to rules rather than breaking the page.
-- **Forecasts are extrapolations.** Spending projections and habit scores are transparent heuristics over
-  the user's own history, not credit scoring, investment advice or regulated financial advice.
-- **No notifications or background jobs.** Round-ups are applied synchronously when a transaction is
-  recorded; there is no scheduler, email or push delivery.
+| Table | Key fields | Notes |
+| --- | --- | --- |
+| `users` | `id`, `name`, `email`, `monthly_income_cents`, `round_ups_enabled` | Single demo profile |
+| `transactions` | `id`, `user_id`, `merchant`, `amount_cents`, `category`, `round_up_cents`, `occurred_at` | One row per spend |
+| `pockets` | `id`, `user_id`, `name`, `emoji`, `color`, `balance_cents` | Virtual savings containers |
+| `goals` | `id`, `user_id`, `pocket_id`, `name`, `target_cents`, `saved_cents`, `deadline`, `priority`, `status` | Progress derived from saved amount |
+| `savings_records` | `id`, `user_id`, `goal_id`, `pocket_id`, `amount_cents`, `kind`, `description` | The virtual ledger; every round-up, deposit, withdrawal and contribution |
+| `agent_runs` | `id`, `user_id`, `agent`, `headline`, `engine`, `payload`, `created_at` | Audit trail of every agent execution |
+
+Money is stored as integer cents throughout to avoid floating-point rounding errors in financial
+arithmetic.
 
 ---
 
-## 15. Roadmap
+## 16. Design Decisions
 
-- [ ] Authentication and multi-user support (accounts, sessions, per-user data isolation)
-- [ ] Pluggable Postgres persistence for durable, multi-instance deployments
-- [ ] CSV/OFD import and a real open-banking sandbox connector
-- [ ] Budget editing UI (envelopes are currently derived from income and history)
-- [ ] Scheduled digests and weekly savings reminders
-- [ ] End-to-end browser tests for the seven views
+- **Deterministic core, optional narrative.** Financial correctness must not depend on a model call.
+  The LLM explains figures it is given; it never produces them.
+- **Integer cents everywhere.** No `float` money in the database or the API.
+- **One shared snapshot per orchestration.** Agents cannot disagree because one of them read stale
+  data mid-request.
+- **Every mutation returns a fresh snapshot.** The dashboard updates immediately without polling or a
+  second round trip.
+- **The agent registry is served by the API.** The frontend renders whatever agents the backend
+  declares, so adding an agent needs no UI change.
+- **Honest virtual ledger.** The product never implies a bank connection or a real transfer; the UI
+  says so in the sidebar.
+- **Defensive configuration.** Unset or malformed environment values fall back rather than crashing,
+  which is what keeps `/api/health` answering on serverless platforms.
+- **Isolated test database.** Tests never touch the development database.
 
 ---
 
-## 16. License
+## 17. Limitations
 
-Released for academic and portfolio use. See the repository for licensing details; the demo data and
-persona (Ava Bennett) are entirely fictional.
+These are deliberate scope boundaries and known constraints, not oversights.
+
+- **Savings are virtual ledger entries.** Pennywise does not connect to real bank accounts, does not
+  initiate payments and does not transfer real money. Every balance is a simulated record in the
+  application's own database.
+- **SQLite data is container-local on the current free hosting plan.** The database file lives inside
+  the container's writable layer, because a persistent disk is not included in the Free plan.
+- **Data survives reloads but may reset.** Your data persists across page reloads and normal use, but
+  it is lost when the container is recreated or the application is redeployed.
+- **This is not permanent cloud persistence.** Do not treat the deployed instance as durable
+  storage for anything you care about keeping. Export or re-seed after a redeploy.
+- **No authentication.** The deployment runs as a single seeded demo profile; there are no accounts,
+  logins or per-user isolation.
+- **The LLM layer is optional and unverified on the live instance.** The live deployment currently
+  runs the rules engine (`engine: "rules"`); the LLM path activates only when a backend key is
+  configured.
+- **Not financial advice.** Insights and recommendations are illustrative and must not be relied on
+  for real financial decisions.
+
+---
+
+## 18. Future Enhancements
+
+- **Durable storage** — PostgreSQL or a managed database, plus a persistent disk, so data survives
+  redeploys without manual re-seeding.
+- **Real authentication** — accounts, sessions and per-user data isolation to replace the single demo
+  profile.
+- **Scheduled automation** — a daily job that applies recurring round-ups and refreshes insights
+  without a user visit.
+- **Richer forecasting** — multi-month trend modelling and goal-completion prediction with confidence
+  ranges.
+- **Agent extensibility** — a formal plugin interface so new agents can register without touching the
+  orchestrator.
+- **Evaluation harness** — golden-dataset tests that assert the *quality* of agent narratives, not
+  just their structure.
+- **Accessibility and mobile polish** — a full WCAG audit and a dedicated mobile navigation pattern.
+- **Tailwind adoption** — an optional refactor of the existing design tokens into a utility-first
+  system if the project grows.
+
+---
+
+## 19. Conclusion
+
+Pennywise shows that a credible AI-powered fintech assistant does not need to hide its reasoning
+behind a model. The financial logic — round-ups, affordability, budgets, projections — is
+deterministic Python that can be tested and audited. On top of it sits a five-agent decomposition
+coordinated by an orchestrator that guarantees every agent analyses the same snapshot and that every
+run is recorded. The optional LLM adds readable explanation without ever owning the numbers.
+
+The result is a complete, deployed application: transactions that save automatically, goals and
+pockets that hold money, insights that explain behaviour, checks that prevent overspending, and an
+agent history you can inspect. Its limitations are stated as plainly as its features — the savings are
+virtual, and the database is container-local — because an honest prototype is more useful for
+evaluation than an overstated one.
+
+---
+
+## 20. License
+
+**No license has been specified for this repository.** There is no `LICENSE` file in the project, so
+no usage, modification or distribution rights are granted by default; all rights remain with the
+author.
+
+If you intend to reuse or publish this work, add a license (for example MIT for permissive academic
+reuse) and update this section accordingly.
+
+---
+
+<div align="center">
+
+**Pennywise** · *Small spends. Smarter savings.*
+
+Live application: **[https://jwno5r738c.dev.onappjet.com](https://jwno5r738c.dev.onappjet.com)**
+
+</div>
